@@ -238,6 +238,15 @@ static inline uint64_t polymur_hash_poly611(const uint8_t* buf, size_t len, cons
     }
     
     uint64_t k3 = polymur_red611(polymur_mul128( p->k, p->k2));
+    if (POLYMUR_LIKELY(len <= 21)) {
+        m[0] = polymur_load_le_u64(buf) & 0x00ffffffffffffffULL;
+        m[1] = polymur_load_le_u64(buf + (len - 7) / 2) & 0x00ffffffffffffffULL;
+        m[2] = polymur_load_le_u64(buf + len - 8) >> 8;
+        polymur_u128_t t0 = polymur_mul128(p->k2 + m[0], p->k7 + m[1]);
+        polymur_u128_t t1 = polymur_mul128(p->k  + m[2],    k3 + len);
+        return poly_acc + polymur_red611(polymur_add128(t0, t1));
+    }
+
     uint64_t k4 = polymur_red611(polymur_mul128(p->k2, p->k2));
     if (POLYMUR_UNLIKELY(len >= 50)) {
         const uint64_t k5 = polymur_extrared611(polymur_red611(polymur_mul128(p->k,  k4)));
